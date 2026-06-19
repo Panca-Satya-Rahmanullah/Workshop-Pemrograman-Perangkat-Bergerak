@@ -1,61 +1,50 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-
-/// Service class untuk menangani semua request ke API.
-/// Memisahkan logic API dari UI agar kode lebih bersih dan mudah di-maintain.
+/// Service class untuk menangani autentikasi secara LOKAL (tanpa server).
+/// Data pengguna disimpan sebagai konstanta di dalam aplikasi.
 class ApiService {
-  // Base URL API
-  static const String _baseUrl = 'https://example.com/api';
+  // ─── Akun lokal yang terdaftar ───────────────────────────────────────────
+  // Email    : admin@lokal.com
+  // Password : admin123
+  static const _localUsers = [
+    {
+      'email': 'admin@lokal.com',
+      'password': 'admin123',
+      'name': 'Admin',
+      'token': 'local-token-admin-abc123xyz',
+    },
+  ];
 
-  /// Melakukan login ke API dengan email dan password.
+  /// Melakukan login secara lokal (tanpa koneksi internet).
   ///
-  /// Mengembalikan Map berisi response dari server.
-  /// Throws [Exception] jika terjadi error jaringan atau server.
+  /// Mengembalikan Map berisi status, token, message, dan name.
+  /// Throws [Exception] jika email/password tidak cocok.
   static Future<Map<String, dynamic>> login({
     required String email,
     required String password,
   }) async {
-    // Endpoint login
-    final url = Uri.parse('$_baseUrl/login');
+    // Simulasi delay jaringan agar UX terasa realistis
+    await Future.delayed(const Duration(milliseconds: 600));
 
-    try {
-      // Kirim POST request dengan body JSON
-      final response = await http.post(
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-        }),
-      );
+    // Cari user yang cocok
+    final match = _localUsers.where(
+      (u) =>
+          u['email'] == email.trim().toLowerCase() &&
+          u['password'] == password,
+    );
 
-      // Decode response body dari JSON
-      final responseData = jsonDecode(response.body) as Map<String, dynamic>;
-
-      // Cek HTTP status code
-      if (response.statusCode == 200) {
-        return responseData;
-      } else {
-        // Ambil pesan error dari response, atau gunakan default
-        final message =
-            responseData['message'] ?? 'Login gagal. Silakan coba lagi.';
-        throw Exception(message);
-      }
-    } on http.ClientException {
-      // Error koneksi (timeout, no internet, dll)
-      throw Exception(
-          'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');
-    } on FormatException {
-      // Response bukan JSON valid
-      throw Exception('Response dari server tidak valid.');
-    } catch (e) {
-      // Re-throw jika sudah berupa Exception dari blok di atas
-      if (e is Exception) rethrow;
-      // Error tak terduga lainnya
-      throw Exception('Terjadi kesalahan: $e');
+    if (match.isNotEmpty) {
+      final user = match.first;
+      return {
+        'status': true,
+        'message': 'Login berhasil! Selamat datang, ${user['name']}.',
+        'token': user['token'],
+        'name': user['name'],
+      };
     }
+
+    // Kredensial salah
+    return {
+      'status': false,
+      'message': 'Email atau password salah. Silakan coba lagi.',
+    };
   }
 }

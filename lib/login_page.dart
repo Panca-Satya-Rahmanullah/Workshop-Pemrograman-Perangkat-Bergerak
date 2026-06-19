@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_service.dart';
+import 'core/storage/local_storage.dart';
 
 /// Halaman Login dengan desain modern.
 /// Menggunakan Form validation, loading indicator, dan error handling.
@@ -77,6 +78,12 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
         // Simpan token ke SharedPreferences (local storage)
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('auth_token', response['token'] ?? '');
+
+        // Simpan nama user jika tersedia dari response
+        final name = response['name'] as String?;
+        if (name != null && name.isNotEmpty) {
+          await LocalStorage.saveUsername(name);
+        }
 
         if (!mounted) return;
 
@@ -413,6 +420,69 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                               ),
                             ),
                             const SizedBox(height: 16),
+
+                            // ============ INFO KREDENSIAL LOKAL ============
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0FDF4),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFF86EFAC),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.info_outline_rounded,
+                                        size: 16,
+                                        color: Color(0xFF16A34A),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'Akun Demo (Mode Lokal)',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF16A34A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Row(
+                                    children: [
+                                      SizedBox(width: 22),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '📧 admin@lokal.com',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontFamily: 'monospace',
+                                              color: Color(0xFF15803D),
+                                            ),
+                                          ),
+                                          SizedBox(height: 2),
+                                          Text(
+                                            '🔑 admin123',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontFamily: 'monospace',
+                                              color: Color(0xFF15803D),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
