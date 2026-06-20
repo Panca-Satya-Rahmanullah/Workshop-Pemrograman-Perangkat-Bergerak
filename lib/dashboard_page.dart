@@ -121,8 +121,17 @@ class _DashboardPageState extends State<DashboardPage>
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-    final isDark = themeProvider.isDarkMode;
+    /// FIX 2: DIHAPUS — `context.watch<ThemeProvider>()` yang sebelumnya ada di sini.
+    /// 
+    /// SEBELUM (masalah performa):
+    ///   final themeProvider = context.watch<ThemeProvider>();
+    ///   final isDark = themeProvider.isDarkMode;
+    ///   → Menyebabkan SELURUH DashboardPage rebuild setiap kali tema berubah,
+    ///     padahal hanya 1 widget kecil (token container) yang butuh isDark.
+    ///
+    /// SESUDAH (optimasi):
+    ///   Menggunakan Consumer<ThemeProvider> hanya di widget yang membutuhkan,
+    ///   sehingga widget lain TIDAK ikut rebuild saat tema berubah.
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -329,22 +338,27 @@ class _DashboardPageState extends State<DashboardPage>
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF1F2937)
-                              : const Color(0xFFF5F5FA),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: SelectableText(
-                          _token,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
+                      Consumer<ThemeProvider>(
+                        builder: (context, themeProvider, child) {
+                          final isDark = themeProvider.isDarkMode;
+                          return Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF1F2937)
+                                  : const Color(0xFFF5F5FA),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: SelectableText(
+                              _token,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
